@@ -109,6 +109,19 @@
       "isis.xinutec.org"
     ],
     "exposure": "VpnOnly",
+    "host": "music.xinutec.org",
+    "modelled": true,
+    "path": "/",
+    "port": 80,
+    "scheme": "http",
+    "upstream": "music-app.music.svc.cluster.local",
+    "why": ""
+  },
+  {
+    "clusters": [
+      "isis.xinutec.org"
+    ],
+    "exposure": "VpnOnly",
     "host": "observe.xinutec.org",
     "modelled": true,
     "path": "/",
