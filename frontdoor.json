@@ -187,6 +187,19 @@
     "clusters": [
       "isis.xinutec.org"
     ],
+    "exposure": "VpnOnly",
+    "host": "travel.xinutec.org",
+    "modelled": true,
+    "path": "/",
+    "port": 80,
+    "scheme": "http",
+    "upstream": "travel-app.travel.svc.cluster.local",
+    "why": ""
+  },
+  {
+    "clusters": [
+      "isis.xinutec.org"
+    ],
     "exposure": "Public",
     "host": "utterance.xinutec.org",
     "modelled": true,
