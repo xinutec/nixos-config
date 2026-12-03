@@ -73,6 +73,10 @@ let
       return = "301 https://${e.redirectTo or ""}";
     }
     else {
+      # Every location passes a WebSocket upgrade (ntfy's phone connection):
+      # without it nginx drops `Upgrade` and the app gets 200, not 101. A
+      # request with no `Upgrade` still goes upstream with `Connection: close`.
+      proxyWebsockets = true;
       extraConfig = ''
         set ${upstreamVar} ${e.upstream};
         proxy_pass ${e.scheme}://${upstreamVar}:${toString e.port};
