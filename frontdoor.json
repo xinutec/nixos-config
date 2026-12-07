@@ -356,7 +356,7 @@
     "path": "/",
     "port": 443,
     "scheme": "https",
-    "upstream": "mailu-front.mailu-mailserver.svc.cluster.local",
-    "why": "mailu is deployed from its own chart and has never been in this model. Its front Service serves HTTPS on 443, the only upstream in the fleet that is not plain http."
+    "upstream": "mailu-front-web.mailu-mailserver.svc.cluster.local",
+    "why": "mailu is deployed from its own chart and has never been in this model. mailu-front-web (mailu-mailserver/k8s/front-web.yaml) is front's HTTPS on 443, the only upstream in the fleet that is not plain http; the chart's own Service carries it only with the chart's Ingress, which is off."
   }
 ]
