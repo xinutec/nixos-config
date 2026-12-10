@@ -238,7 +238,9 @@ in {
   boot.tmp.cleanOnBoot = true;
   zramSwap.enable = true;
 
-  environment.systemPackages = with pkgs; [ git ];
+  # smartmontools: plan-run's host-basics reads each disk's health and
+  # temperature against the limits the drive itself reports.
+  environment.systemPackages = with pkgs; [ git smartmontools ];
 
   systemd.slices = {
     docker = {
