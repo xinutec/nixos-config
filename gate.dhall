@@ -48,119 +48,118 @@ The pinned toolchain lives in `nix/`, NOT at the repository root: the root is
 the system to build. So the rows that need it name `path:./nix`, rather than
 `G.inDevShell`, which assumes a flake at the root.
 -}
-
 let G = ../dev-lint/gate/schema.dhall
 
 let inNixShell = G.inShell "path:./nix"
 
 in  { name = "nixos-config"
     , checks =
-      [ {-  The real check: every machine's complete NixOS configuration is
-            evaluated — module system, agenix, home-manager, every option
-            definition. Evaluation only; nothing is built, so it runs on the Mac.
-            See the script for what it reconstructs and why.
-        -}
-        G.Check::{
-        , name = "nix eval — every machine's full NixOS config"
-        , argv = inNixShell [ "python3", "scripts/eval_machines.py" ]
-        , timeout_s = 1800
-        }
-      , G.Check::{
-        , name = "ruff (operational Python)"
-        , argv = inNixShell [ "ruff", "check", "." ]
-        , timeout_s = 300
-        }
-      , {-  Named files rather than the tree: these two are the ones that run on
-            a host unattended, and `--strict` on the rest would be a promise this
-            repository has not made yet.
-        -}
-        G.Check::{
-        , name = "mypy --strict (operational Python)"
-        , argv =
-            inNixShell
-              [ "mypy"
-              , "--strict"
-              , "machines/amun/vpn-nodes-push.py"
-              , "scripts/firewall_order.py"
-              , "scripts/ssh_config_order.py"
-              , "machines/odin/backup_preview.py"
-              ]
-        , timeout_s = 600
-        }
-      , {-  Root's ssh_config order, which nothing else could see.
+          [ G.Check::{
+            , {-  The real check: every machine's complete NixOS configuration is
+                  evaluated — module system, agenix, home-manager, every option
+                  definition. Evaluation only; nothing is built, so it runs on the Mac.
+                  See the script for what it reconstructs and why.
+              -}
+              name = "nix eval — every machine's full NixOS config"
+            , argv = inNixShell [ "python3", "scripts/eval_machines.py" ]
+            , timeout_s = 1800
+            }
+          , G.Check::{
+            , name = "ruff (operational Python)"
+            , argv = inNixShell [ "ruff", "check", "." ]
+            , timeout_s = 300
+            }
+          , G.Check::{
+            , {-  Named files rather than the tree: these two are the ones that run on
+                  a host unattended, and `--strict` on the rest would be a promise this
+                  repository has not made yet.
+              -}
+              name = "mypy --strict (operational Python)"
+            , argv =
+                inNixShell
+                  [ "mypy"
+                  , "--strict"
+                  , "machines/amun/vpn-nodes-push.py"
+                  , "scripts/firewall_order.py"
+                  , "scripts/ssh_config_order.py"
+                  , "machines/odin/backup_preview.py"
+                  ]
+            , timeout_s = 600
+            }
+          , G.Check::{
+            , {-  Root's ssh_config order, which nothing else could see.
 
-            ssh_config takes the first value it obtains for a keyword, so
-            `Host github.com` must precede `Match localuser root` or root offers
-            the fleet key to GitHub. The failure is latent: fetchGit only reaches
-            the network for a revision the store lacks, so every rebuild succeeds
-            and the first pin bump fails.
+                  ssh_config takes the first value it obtains for a keyword, so
+                  `Host github.com` must precede `Match localuser root` or root offers
+                  the fleet key to GitHub. The failure is latent: fetchGit only reaches
+                  the network for a revision the store lacks, so every rebuild succeeds
+                  and the first pin bump fails.
 
-            Evaluation only, so it runs on the Mac. Proved by ablation: swapping
-            the two blocks makes this report amun with the line numbers.
-        -}
-        G.Check::{
-        , name = "root's ssh_config holds its order"
-        , argv = inNixShell [ "python3", "scripts/ssh_config_order.py" ]
-        , timeout_s = 1800
-        }
-      , {-  The one-way chain's ORDER, which nothing else could see.
+                  Evaluation only, so it runs on the Mac. Proved by ablation: swapping
+                  the two blocks makes this report amun with the line numbers.
+              -}
+              name = "root's ssh_config holds its order"
+            , argv = inNixShell [ "python3", "scripts/ssh_config_order.py" ]
+            , timeout_s = 1800
+            }
+          , G.Check::{
+            , {-  The one-way chain's ORDER, which nothing else could see.
 
-            `base-configuration.nix` renders the chain as shell, so its two
-            load-bearing orderings were held up by comments: ESTABLISHED before
-            the DROP (or the chain eats the replies to our own traffic and kills
-            the tunnel in the legitimate direction — the Mac shipped exactly that
-            on 2026-06-10), and ICMPv6 before the v6 DROP (a neighbour
-            advertisement carries the sender's GLOBAL address, so fe80::/10 does
-            not cover it, and losing Packet Too Big makes transfers HANG).
+                  `base-configuration.nix` renders the chain as shell, so its two
+                  load-bearing orderings were held up by comments: ESTABLISHED before
+                  the DROP (or the chain eats the replies to our own traffic and kills
+                  the tunnel in the legitimate direction — the Mac shipped exactly that
+                  on 2026-06-10), and ICMPv6 before the v6 DROP (a neighbour
+                  advertisement carries the sender's GLOBAL address, so fe80::/10 does
+                  not cover it, and losing Packet Too Big makes transfers HANG).
 
-            Evaluation only, like the row above, so it runs on the Mac. Proved by
-            ablation rather than assumed: moving the ESTABLISHED accept below the
-            DROP in base-configuration.nix makes this report geb, naming the line
-            numbers.
-        -}
-        G.Check::{
-        , name = "the one-way firewall chain holds its order"
-        , argv = inNixShell [ "python3", "scripts/firewall_order.py" ]
-        , timeout_s = 1800
-        }
-      , G.Check::{
-        , name = "pytest (operational Python)"
-        , argv =
-            inNixShell
-              [ "python"
-              , "-m"
-              , "pytest"
-              , "-q"
-              , "machines"
-              , "scripts/test_firewall_order.py"
-              , "scripts/test_ssh_config_order.py"
-              ]
-        , timeout_s = 600
-        }
-      , {-  `find` rather than `git ls-files '*.sh'`: the file list was
-            word-split out of a command substitution, which needed a shellcheck
-            disable of its own, and an untracked script is exactly the one nobody
-            has read yet.
-        -}
-        G.Check::{
-        , name = "shellcheck (host-side shell scripts)"
-        , argv =
-            inNixShell
-              [ "find"
-              , "machines"
-              , "scripts"
-              , "setup.sh"
-              , "-name"
-              , "*.sh"
-              , "-exec"
-              , "shellcheck"
-              , "{}"
-              , "+"
-              ]
-        , timeout_s = 300
-        }
-      , G.devLint "../"
-      , G.checkTable "../dev-lint"
-      ]
-      # G.acting "../dev-lint"
+                  Evaluation only, like the row above, so it runs on the Mac. Proved by
+                  ablation rather than assumed: moving the ESTABLISHED accept below the
+                  DROP in base-configuration.nix makes this report geb, naming the line
+                  numbers.
+              -}
+              name = "the one-way firewall chain holds its order"
+            , argv = inNixShell [ "python3", "scripts/firewall_order.py" ]
+            , timeout_s = 1800
+            }
+          , G.Check::{
+            , name = "pytest (operational Python)"
+            , argv =
+                inNixShell
+                  [ "python"
+                  , "-m"
+                  , "pytest"
+                  , "-q"
+                  , "machines"
+                  , "scripts/test_firewall_order.py"
+                  , "scripts/test_ssh_config_order.py"
+                  ]
+            , timeout_s = 600
+            }
+          , G.Check::{
+            , {-  `find` rather than `git ls-files '*.sh'`: the file list was
+                  word-split out of a command substitution, which needed a shellcheck
+                  disable of its own, and an untracked script is exactly the one nobody
+                  has read yet.
+              -}
+              name = "shellcheck (host-side shell scripts)"
+            , argv =
+                inNixShell
+                  [ "find"
+                  , "machines"
+                  , "scripts"
+                  , "setup.sh"
+                  , "-name"
+                  , "*.sh"
+                  , "-exec"
+                  , "shellcheck"
+                  , "{}"
+                  , "+"
+                  ]
+            , timeout_s = 300
+            }
+          , G.devLint "../"
+          , G.checkTable "../dev-lint"
+          ]
+        # G.acting "../dev-lint"
     }
