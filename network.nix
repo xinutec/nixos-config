@@ -90,7 +90,7 @@
     };
 
     # Android phones. These are always-on: a gap is a fault to act on, not a
-    # duty cycle. pixel9 and dasha are exceptions, reasoned on their own lines.
+    # duty cycle. pixel9, pixel11 and dasha are exceptions, reasoned on their own lines.
     pixel5 = {
       name = "pixel5";
       vpn = "10.100.0.10";
@@ -102,6 +102,13 @@
       vpn = "10.100.0.12";
       publicKey = "bii6vS7aftv3h2CakeM1xr5SCucH8rtOkR6Zpryh+Qk=";
       # Exception: its gaps are flights and the metro, which are not actionable.
+      intermittent = true;
+    };
+    pixel11 = {
+      name = "pixel11";
+      vpn = "10.100.0.19";
+      publicKey = "y5vARXBzxRFmmqTa3gsI7Lgc8C9L3GopLH5elwfJLlo=";
+      # Exception: carried everywhere, as pixel9 is.
       intermittent = true;
     };
     # OnePlus 6T, a recall recorder.
