@@ -11,7 +11,9 @@ let
   # cni0's address: the node, as its pods see it.
   node = "10.42.0.1";
 
-  # Every `rbl` in `rspamadm configdump rbl`, in mailu's rspamd.
+  # Every `rbl` in `rspamadm configdump rbl`, in mailu's rspamd, but
+  # ix.dnsbl.manitu.net: its servers are gone, and a public resolver says so at
+  # once where unbound waits for them, with the mail.
   zones = [
     "bip.virusfree.cz"
     "bl.blocklist.de"
@@ -24,7 +26,6 @@ let
     "email.rspamd.com"
     "fresh15.spameatingmonkey.net"
     "hashbl.surbl.org"
-    "ix.dnsbl.manitu.net"
     "list.dnswl.org"
     "multi.surbl.org"
     "multi.uribl.com"
