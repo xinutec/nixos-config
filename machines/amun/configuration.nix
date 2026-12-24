@@ -14,6 +14,7 @@ in {
     ./md-healthcheck.nix
     ./vpn-nodes.nix
     ../../k3s-dns.nix
+    ../../mail-dnsbl.nix
     # The host front door (network.nix edge "frontdoor"), replacing ingress-nginx,
     # which upstream archived in March 2026.
     ../../frontdoor.nix
