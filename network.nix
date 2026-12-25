@@ -50,6 +50,7 @@
     odin = {
       name = "odin";
       site = "ovh";
+      release = "26.11";
       ipv4 = "5.196.65.240";
       ipv6 = "2001:41d0:a:f9f0::1";
       vpn = "10.100.0.3";
