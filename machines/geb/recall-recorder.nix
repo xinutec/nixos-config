@@ -73,7 +73,9 @@ in
     description = "Record geb's microphone into capture-stamped local segments";
     wantedBy = [ "multi-user.target" ];
     after = [ "sound.target" ];
-    path = [ pkgs.ffmpeg ];
+    # Not `ffmpeg`, which is 9 from 26.11 on: it dropped the ALSA option `-channels`
+    # that audiod passes, and geb would record nothing. `-ch_layout` works with both.
+    path = [ pkgs.ffmpeg_8 ];
     serviceConfig = hardening // {
       User = "recall-recorder";
       # ⚠ `--url` is for the HEARTBEAT, not for audio — that goes by upload.
@@ -97,6 +99,7 @@ in
   # ceiling, which arrives with the audiod eviction flag.
   systemd.services.recall-upload = {
     description = "Deliver geb's closed segments to recalld (verified receipts)";
+    wants = [ "network-online.target" ];
     after = [ "network-online.target" ];
     serviceConfig = hardening // {
       User = "recall-recorder";
@@ -118,6 +121,7 @@ in
   systemd.services.recall-window-mirror = {
     description = "Mirror the household's recording window onto geb's recorder";
     wantedBy = [ "multi-user.target" ];
+    wants = [ "network-online.target" ];
     after = [ "network-online.target" ];
     serviceConfig = hardening // {
       User = "recall-recorder";

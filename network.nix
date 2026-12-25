@@ -150,6 +150,7 @@
     geb = {
       name = "geb";
       site = "home";
+      release = "26.11";
       vpn = "10.100.0.5";
       publicKey = "VCTpVsYEoDmifhS8WGBQ6ejdRNW3rJoTRvU8275iWW0=";
       # Wifi by decision, not for want of a cable: the link is stable and fast.
@@ -167,6 +168,7 @@
     shu = {
       name = "shu";
       site = "home";
+      release = "26.11";
       vpn = "10.100.0.6";
       publicKey = "Ls3RbTPsbp6uUtVBZyPgWFWdpv22iR6RCxul2QW5NnM=";
       # 5 GHz wifi, with a 2.4 GHz profile behind it. No cable wanted.
