@@ -91,7 +91,9 @@ in {
      # actually closes it. Reach it at ${config.node.vpn}:2223 over the VPN.
      ports = [ "${config.node.vpn}:2223:22" ];
      extraOptions = [
-       "--memory=10g"
+       # Docker sets no limit itself. This one leaves 8 GB to mail, k3s and
+       # irssi, and lets a runaway build be killed in here instead of them.
+       "--memory=24g"
        # A VPN-only Nix build container: sandboxed builds need broad privileges and
        # setuid wrappers. --privileged is the current known-working set.
        # dev-lint: allow-oci-privileged a VPN-only Nix build container; sandboxed builds need the full set
@@ -127,5 +129,8 @@ in {
   systemd.services.docker-toktok = {
     after = [ "wireguard-wg0.service" ];
     requires = [ "wireguard-wg0.service" ];
+    # A switch must not end the sessions inside: a change here waits for the
+    # container's next restart, and `docker update` applies a limit at once.
+    restartIfChanged = false;
   };
 }
