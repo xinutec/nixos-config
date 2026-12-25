@@ -92,8 +92,8 @@ in
       (host: d: lib.nameValuePair "frontdoor-delegate-${lib.replaceStrings [ "." ] [ "-" ] host}" {
         description = "Write ${host}'s certificate into the ${d.namespace}/${d.secret} Secret";
         wantedBy = [ "multi-user.target" ];
-        wants = [ "acme-finished-${host}.target" ];
-        after = [ "acme-finished-${host}.target" "k3s.service" ];
+        wants = [ "acme-${host}.service" ];
+        after = [ "acme-${host}.service" "k3s.service" ];
         serviceConfig = {
           Type = "oneshot";
           RemainAfterExit = true;

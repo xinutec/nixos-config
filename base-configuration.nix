@@ -361,6 +361,10 @@ in {
     firewall = {
       enable = true;
 
+      # Strict, where 26.11 defaults to loose: a rule below trusts pods by source
+      # address, so a packet claiming one must arrive where its reply would leave.
+      checkReversePath = "strict";
+
       # Public exposure policy: closed by default, explicit list to open. This
       # governs only host daemons. Docker/k8s published ports DNAT in the nat table
       # before this chain and bypass it, so deleting an entry here does not close
