@@ -38,6 +38,7 @@
     isis = {
       name = "isis";
       site = "ovh";
+      release = "26.11";
       edge = "frontdoor";
       ipv4 = "188.165.200.180";
       ipv6 = "2001:41d0:2:91b4::1";
