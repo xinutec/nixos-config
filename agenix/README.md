@@ -114,18 +114,17 @@ key before it can activate this configuration.
 1. Install NixOS on the new hardware. sshd generates host keys on
    first boot; the host is reachable over its public IP throughout.
 
-   ⚠ **A NEW host has only the `nixos` channel, and this repo needs two.**
-   `base-configuration.nix` imports `<home-manager/nixos>`, so without it
-   `nixos-rebuild` fails at evaluation with `file 'home-manager/nixos' was
-   not found in the Nix search path` — which names the search path rather
-   than the missing channel, and arrives long after the secrets work looks
-   finished. Add it to match the rest of the fleet:
+   **Give it a `release` in `network.nix`**, one of `releases` in
+   `releases.nix`. It then builds from the nixpkgs and home-manager locked in
+   this repository and needs no channel: `plan-run deploy-check` reads the pin,
+   and a build with any other is refused. By hand, from `/etc/nixos`:
 
-       nix-channel --add https://github.com/nix-community/home-manager/archive/release-26.05.tar.gz home-manager
-       nix-channel --update
+       export NIX_PATH="$(nix-instantiate --eval --raw -E '(import ./releases.nix).nixPath "<host>"'):nixos-config=/etc/nixos/configuration.nix"
 
-   A REINSTALLED host needs this too: channels are machine state, so a fresh
-   disk has none of them.
+   ⚠ A host without a `release` needs two channels, `nixos` and
+   `home-manager`, and a fresh disk has only the first: channels are machine
+   state. Evaluation then fails with `file 'home-manager/nixos' was not found
+   in the Nix search path`.
 2. Read the new host key on it:
    `cat /etc/ssh/ssh_host_ed25519_key.pub`
 3. On the admin machine (which holds the admin age key), edit

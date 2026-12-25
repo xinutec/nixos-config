@@ -136,6 +136,20 @@ let
         '';
       };
 
+      # Null while a host still follows its own channel; to be required, like
+      # `site`, once every host names one.
+      release = mkOption {
+        type = types.nullOr types.str;
+        default = null;
+        example = "26.11";
+        description = ''
+          The NixOS release the host is built from, one of `releases` in
+          releases.nix: an exact nixpkgs and home-manager, locked in
+          nix/flake.lock. base-configuration.nix refuses a build made with any
+          other. Null builds from whatever the host's own channel holds.
+        '';
+      };
+
       # Set exactly on k3s nodes; base-configuration asserts that, and
       # frontdoor.nix asserts it is "frontdoor" where it is imported.
       edge = mkOption {

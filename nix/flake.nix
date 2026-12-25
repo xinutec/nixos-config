@@ -9,13 +9,14 @@
   # │ switch` fail on every machine the moment it pulled. Keep it in a subdir.    │
   # └────────────────────────────────────────────────────────────────────────────┘
   #
-  # This flake exists for the VERIFY GATE, not for deployment. The machines are still
-  # channel-based (`nixos-rebuild switch` on the host, `<nixpkgs>` from its channel) —
-  # nothing here changes how they are built or deployed. What it buys is a *pinned*
-  # nixpkgs + home-manager for scripts/eval_machines.py, so the gate can evaluate each
-  # machine's configuration on a known revision instead of whatever channel the
-  # machine running the check happens to have. (The Mac that runs the fleet check has
-  # no channels at all, so an unpinned eval could not work there.)
+  # Its outputs exist for the VERIFY GATE, not for deployment: a *pinned* nixpkgs +
+  # home-manager for scripts/eval_machines.py, so a machine still on its own channel
+  # is evaluated on a known revision rather than on whatever the checking machine
+  # has. (The Mac that runs the fleet check has no channels at all.)
+  #
+  # Its LOCK also decides what the machines build from: one whose `release` is set in
+  # network.nix is built, on the host and in the gate, from that release's inputs
+  # below, which releases.nix reads out of flake.lock.
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     flake-utils.url = "github:numtide/flake-utils";
@@ -35,9 +36,16 @@
       url = "github:nix-community/NixOS-WSL/release-26.05";
       flake = false;
     };
+    # Release 26.11, for releases.nix. The channel's own tarball: a revision its
+    # tests have passed, with the version `nixos-version` prints inside it.
+    nixpkgs-2611.url = "https://channels.nixos.org/nixos-26.11/nixexprs.tar.zst";
+    home-manager-2611 = {
+      url = "github:nix-community/home-manager/release-26.11";
+      inputs.nixpkgs.follows = "nixpkgs-2611";
+    };
   };
 
-  outputs = { self, nixpkgs, home-manager, nixpkgs-wsl, nixos-wsl, flake-utils }:
+  outputs = { self, nixpkgs, home-manager, nixpkgs-wsl, nixos-wsl, flake-utils, ... }:
     flake-utils.lib.eachDefaultSystem (system:
       let
         pkgs = import nixpkgs { inherit system; };

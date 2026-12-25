@@ -19,12 +19,10 @@ tracked, so the layout is reproducible — pick the machine's, drop it at the ro
 The password is a dummy. setup.sh interpolates a real hash from `mkpasswd`; the
 eval only needs the option to typecheck as a string, so no secret is involved.
 
-NIX_PATH (nixpkgs + home-manager) comes from the devshell in `nix/flake.nix`, not
-from `-I` flags here, so a manual eval from an interactive shell resolves exactly
-what the gate does. The machines are still channel-based in production; pinning
-here only makes the GATE reproducible, and it is why amun's EOL k3s pin shows up
-as a failure rather than as a property of whichever channel the checking machine
-happens to have.
+A machine whose `release` is set in network.nix is evaluated against the nixpkgs
+and home-manager releases.nix names for it: what the host builds from. One still on
+its own channel is evaluated against the devshell's NIX_PATH (`nix/flake.nix`),
+which only makes the GATE reproducible: it is not what that host builds from.
 
 Every machine is evaluated even after one fails, and the failures are named at
 the end: a gate that stops at the first reports one machine when three are
@@ -39,6 +37,7 @@ against the nixpkgs they run (`NIXPKGS_WSL`, pinned in the devshell next to
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import shutil
@@ -77,8 +76,25 @@ def stage(work: Path, machine: str) -> None:
     )
 
 
-def evaluate(configuration: Path, nixpkgs: str | None = None) -> subprocess.CompletedProcess[str]:
+def release_path(machine: str) -> str:
+    """The NIX_PATH `machine`'s release names, or "" for one on its own channel."""
+    result = subprocess.run(
+        ["nix-instantiate", "--eval", "--json", "-E",
+         f'(import {ROOT}/releases.nix).nixPath "{machine}"'],
+        capture_output=True, text=True, check=False)
+    if result.returncode != 0:
+        raise RuntimeError(f"{machine}: releases.nix does not evaluate:\n{result.stderr[-400:]}")
+    path = json.loads(result.stdout)
+    if not isinstance(path, str):
+        raise TypeError(f"{machine}: releases.nix answered {path!r}, not a NIX_PATH")
+    return path
+
+
+def evaluate(
+    configuration: Path, nixpkgs: str | None = None, nix_path: str = "",
+) -> subprocess.CompletedProcess[str]:
     pin = ["-I", f"nixpkgs={nixpkgs}"] if nixpkgs else []
+    env = os.environ | ({"NIX_PATH": nix_path} if nix_path else {})
     return subprocess.run(
         [
             "nix-instantiate",
@@ -95,6 +111,7 @@ def evaluate(configuration: Path, nixpkgs: str | None = None) -> subprocess.Comp
         capture_output=True,
         text=True,
         check=False,
+        env=env,
     )
 
 
@@ -125,7 +142,8 @@ def main() -> int:
 
         for machine in machines():
             stage(work, machine)
-            if not report(machine, evaluate(work / "configuration.nix")):
+            nix_path = release_path(machine)
+            if not report(machine, evaluate(work / "configuration.nix", nix_path=nix_path)):
                 broken.append(machine)
         for host in wsl_hosts():
             wsl = work / "wsl" / host / "configuration.nix"

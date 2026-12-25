@@ -182,6 +182,7 @@
     tefnut = {
       name = "tefnut";
       site = "home";
+      release = "26.11";
       vpn = "10.100.0.15";
       publicKey = "onPLb2wm036baPhMjHMG9Tz5CnH/Auw9ZOIsce1ibgU=";
       externalInterface = "wlp0s20f3";

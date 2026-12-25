@@ -5,10 +5,14 @@
 let
   net = import ./network.nix;
   sshKeys = import ./ssh-keys.nix;
+  # What this host's `release` builds from; null while it follows its own channel.
+  pinned =
+    if config.node.release == null then null
+    else (import ./releases.nix).releases.${config.node.release};
+
   # agenix — secrets encrypted in this repo, decrypted per-host at
-  # activation by the host's own SSH key. Pinned by tag (nixos-config
-  # is channel-based, not a flake); to bump, change the rev and refresh
-  # the hash with: nix-prefetch-url --unpack <url>
+  # activation by the host's own SSH key. Pinned by tag; to bump, change the
+  # rev and refresh the hash with: nix-prefetch-url --unpack <url>
   agenix = builtins.fetchTarball {
     url = "https://github.com/ryantm/agenix/archive/refs/tags/0.15.0.tar.gz";
     sha256 = "01dhrghwa7zw93cybvx4gnrskqk97b004nfxgsys0736823956la";
@@ -230,6 +234,14 @@ in {
   nix = {
     gc.automatic = true;
     optimise.automatic = true;
+    # A pinned host has no channel to fall back on: `<nixpkgs>` there is what
+    # the running system was built from.
+    channel.enable = pinned == null;
+    nixPath = lib.mkIf (pinned != null) [
+      "nixpkgs=${pinned.nixpkgs}"
+      "home-manager=${pinned.home-manager}"
+      "nixos-config=/etc/nixos/configuration.nix"
+    ];
   };
 
   # Define on which hard drive you want to install Grub.
@@ -293,6 +305,13 @@ in {
     {
       assertion = (config.node.edge != null) == config.services.k3s.enable;
       message = "network.nix: ${config.node.name} runs k3s iff it declares an `edge`";
+    }
+    {
+      # Compared as store paths, so by content.
+      assertion = pinned == null
+        || (toString pkgs.path == pinned.nixpkgs
+          && toString <home-manager> == pinned.home-manager);
+      message = "${config.node.name} is built from release ${toString config.node.release}, and this build uses another nixpkgs (${toString pkgs.path}) or home-manager (${toString <home-manager>}) than nix/flake.lock names for it. Build it with `plan-run deploy-check`, which reads the pin.";
     }
   ];
 
